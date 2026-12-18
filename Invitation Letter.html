@@ -199,7 +199,7 @@ body.lock{overflow:hidden}
 .btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .7s}
 .btn:hover::after{left:130%}
 .music.show:not(.playing){animation:pulse 2.4s infinite}
-.cols .ph{opacity:0;transform:translateY(44px) scale(.92);transition:opacity .9s var(--d,0s),transform .9s var(--d,0s) cubic-bezier(.2,.7,.2,1),filter .2s}
+.cols .ph{opacity:0;transform:translateY(20px) scale(.96);transition:opacity .45s var(--d,0s),transform .45s var(--d,0s) cubic-bezier(.2,.7,.2,1),filter .2s}
 .cols .ph.show{opacity:1;transform:none}
 .thanks .names{letter-spacing:.34em;opacity:0;transition:letter-spacing 1.8s cubic-bezier(.2,.7,.2,1) .3s,opacity 1.4s .3s}
 .thanks.in .names{letter-spacing:.1em;opacity:1}
@@ -467,8 +467,8 @@ body::before {
   </section>
 
   <!-- GALLERY -->
-  <section class="gallery rv">
-    <h2>Our Gallerys</h2>
+  <section class="gallery">
+    <h2 class="rv">Our Gallerys</h2>
     <div class="cols" id="cols"></div>
   </section>
 
@@ -504,9 +504,6 @@ var FOTO = [
 ]
 function art(i){return '<img src="'+FOTO[i % FOTO.length]+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">';}
 document.querySelectorAll('[data-ph]').forEach(function(el){el.innerHTML=art(+el.dataset.ph)});
-function gal(i){
-  return '<img src="foto/galeri'+(i+1)+'.webp" alt="Foto '+(i+1)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">';
-}
 // Intro: loader -> cover -> hero
 var body=document.body,loader=document.getElementById('loader'),cover=document.getElementById('cover'),hero=document.querySelector('.hero'),music=document.getElementById('musicBtn');
 body.classList.add('lock');
@@ -524,7 +521,7 @@ function setPlay(on){music.setAttribute('aria-pressed',String(on));music.innerHT
 // Gallery
 var GAL=["foto/DSC07832-2-Recovered.webp", "foto/DSC07834-2-Recovered.webp", "foto/DSC07841-2-Recovered.webp", "foto/DSC07854-2.webp", "foto/DSC07859-2.webp", "foto/DSC07896-2-Recovered.webp", "foto/DSC07904-2.webp", "foto/DSC07906-2.webp", "foto/DSC07910-2.webp", "foto/DSC07914-2.webp", "foto/DSC07864-2-Recovered.webp", "foto/DSC07869-2.webp", "foto/DSC07873-2.webp", "foto/DSC07875-2.webp", "foto/DSC07878-2-Recovered.webp", "foto/DSC07880-2.webp", "foto/DSC07883-2-Recovered.webp", "foto/DSC07919-2.webp", "foto/DSC07926-2.webp", "foto/DSC07929-2.webp", "foto/DSC07942-2.webp", "foto/DSC07955-2.webp", "foto/DSC07984-2.webp", "foto/DSC07996-2.webp", "foto/DSC08024-2.webp", "foto/DSC08096-2.webp", "foto/DSC08122-2.webp", "foto/DSC08130-2.webp", "foto/DSC08156-2.webp", "foto/DSC08181.webp", "foto/DSC08242.webp", "foto/DSC08264-2.webp", "foto/DSC08283.webp", "foto/DSC08286.webp", "foto/DSC08297.webp", "foto/DSC08306.webp", "foto/DSC08309.webp", "foto/DSC08316.webp", "foto/DSC08318.webp", "foto/DSC08327.webp", "foto/DSC08337.webp", "foto/DSC08340.webp"];
 function gal(i){
-  return '<img src="'+GAL[i]+'" alt="Foto galeri '+(i+1)+'" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">';
+  return '<img src="'+GAL[i]+'" alt="Foto galeri '+(i+1)+'" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">';
 }
 var ratios=GAL.map(function(){return 1.2});
 var cols=document.getElementById('cols');
@@ -582,15 +579,13 @@ document.querySelectorAll('.rv').forEach(function(s){
     if(c.classList.contains('in')){Array.prototype.forEach.call(c.children,function(g){g.classList.add('sa');g.style.setProperty('--d',(.5+k++*.14)+'s')});return}
     c.classList.add('sa');c.style.setProperty('--d',(.25+k++*.14)+'s')})});
 document.querySelectorAll('.timer>div').forEach(function(t,i){t.classList.add('sa');t.style.setProperty('--d',(.4+i*.12)+'s')});
-document.querySelectorAll('.cols .ph').forEach(function(t,i){t.style.setProperty('--d',((i%6)*.09+Math.floor(i/6)*.05)+'s')});
 if(still)return;
 
-/* galeri: tiap foto muncul sendiri saat masuk layar */
-var gh=document.querySelector('.gallery>h2');if(gh)gh.classList.add('rvi');
+/* galeri: tiap foto muncul cepat saat mendekati/masuk layar */
 var gio=new IntersectionObserver(function(es){var j=0;es.forEach(function(e){if(!e.isIntersecting)return;var t=e.target;
-  t.style.setProperty('--d',(j++*.12)+'s');t.classList.add('show');gio.unobserve(t);
-  setTimeout(function(){t.style.removeProperty('--d')},1500)})},{threshold:.15,rootMargin:'0px 0px -8% 0px'});
-document.querySelectorAll('.cols .ph,.gallery>h2').forEach(function(t){gio.observe(t)});
+  t.style.setProperty('--d',(Math.min(j++,5)*.05)+'s');t.classList.add('show');gio.unobserve(t);
+  setTimeout(function(){t.style.removeProperty('--d')},750)})},{threshold:.01,rootMargin:'120px 0px 120px 0px'});
+document.querySelectorAll('.cols .ph').forEach(function(t){gio.observe(t)});
 
 /* sampul muncul setelah loader selesai */
 var cv=document.getElementById('cover'),ld=document.getElementById('loader');
