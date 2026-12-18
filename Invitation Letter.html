@@ -554,16 +554,47 @@ mb.onclick=function(){var on=mb.getAttribute('aria-pressed')==='true';
   if(audio){on?audio.pause():audio.play().catch(function(){})}
   setPlay(!on)};
 
-// RSVP (disimpan di memori saja)
-var wishes=[{n:'Tamu Undangan',s:'Hadir',m:'Selamat berbahagia, semoga langgeng selalu.',t:'baru saja'}];
+// RSVP (Google Sheets + Apps Script; tempel URL Web App Anda di RSVP_URL)
+var RSVP_URL='https://script.google.com/macros/s/AKfycbyXEPRQjexZ9awqRD5tz6vgdwHbTrd-SdLvae1csT7zqrptzyxH_AezojRQM-6iMm3_wA/exec';
+var wishes=[];
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function fmtTime(t){
+  if(!t||t==='baru saja')return t||'';
+  var d=new Date(t);if(isNaN(d.getTime()))return t;
+  var sec=Math.floor((Date.now()-d.getTime())/1000);
+  if(sec<60)return 'baru saja';
+  if(sec<3600)return Math.floor(sec/60)+' menit lalu';
+  if(sec<86400)return Math.floor(sec/3600)+' jam lalu';
+  return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+}
 function render(){document.getElementById('wishes').innerHTML=wishes.map(function(w){
-  return '<div class="wish"><strong>'+esc(w.n)+'</strong><span class="tag'+(w.s==='Hadir'?'':' no')+'">'+esc(w.s)+'</span><p>'+esc(w.m)+'</p><time>'+esc(w.t)+'</time></div>'}).join('')}
-render();
+  return '<div class="wish"><strong>'+esc(w.n)+'</strong><span class="tag'+(w.s==='Hadir'?'':' no')+'">'+esc(w.s)+'</span><p>'+esc(w.m)+'</p><time>'+esc(fmtTime(w.t))+'</time></div>'}).join('')}
+function loadWishes(){
+  if(!RSVP_URL){render();return}
+  document.getElementById('wishes').innerHTML='<p class="eyebrow">Memuat ucapan...</p>';
+  fetch(RSVP_URL).then(function(r){return r.json()}).then(function(res){
+    if(res&&Array.isArray(res.items)&&res.items.length){wishes=res.items}
+    render();
+  }).catch(function(){render()});
+}
+loadWishes();
 document.getElementById('form').onsubmit=function(e){e.preventDefault();
-  var n=document.getElementById('name').value.trim(),m=document.getElementById('msg').value.trim(),err=document.getElementById('err');
-  if(!n||!m){err.hidden=false;return}
-  err.hidden=true;wishes.unshift({n:n,s:document.getElementById('status').value,m:m,t:'baru saja'});render();e.target.reset()};
+  var form=e.target,btn=form.querySelector('button[type="submit"]'),err=document.getElementById('err');
+  var n=document.getElementById('name').value.trim(),s=document.getElementById('status').value,m=document.getElementById('msg').value.trim();
+  if(!n||!m){err.textContent='Nama dan ucapan wajib diisi ya.';err.hidden=false;return}
+  err.hidden=true;
+  if(!RSVP_URL){wishes.unshift({n:n,s:s,m:m,t:'baru saja'});render();form.reset();return}
+  btn.disabled=true;btn.textContent='Mengirim...';
+  fetch(RSVP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:n,status:s,message:m})})
+    .then(function(r){return r.json()})
+    .then(function(res){
+      if(!res||!res.ok)throw new Error((res&&res.error)||'Gagal');
+      wishes.unshift(res.item||{n:n,s:s,m:m,t:'baru saja'});
+      render();form.reset();
+    })
+    .catch(function(){err.textContent='Gagal menyimpan ucapan, silakan coba lagi.';err.hidden=false})
+    .finally(function(){btn.disabled=false;btn.textContent='Kirim'});
+};
 
 // Reveal
 var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});
