@@ -100,6 +100,8 @@ select.field option{color:var(--ink)}
 .tag.no{background:var(--warn)}
 .wish p{margin-top:4px;color:var(--soft)}
 .wish time{font-size:10px;color:rgba(255,255,255,.6)}
+.more-wishes{display:flex;width:fit-content;margin:var(--s3) auto 0}
+.more-wishes[hidden]{display:none}
 
 /* gallery */
 .gallery{padding:var(--s4) var(--s2) var(--s5)}
@@ -464,6 +466,7 @@ body::before {
       <button class="btn" type="submit">Kirim</button>
     </form>
     <div class="wishes" id="wishes" aria-live="polite"></div>
+    <button class="btn ghost more-wishes" id="moreWishes" type="button" hidden>Tampilkan lebih banyak</button>
   </section>
 
   <!-- GALLERY -->
@@ -556,7 +559,7 @@ mb.onclick=function(){var on=mb.getAttribute('aria-pressed')==='true';
 
 // RSVP (Google Sheets + Apps Script; tempel URL Web App Anda di RSVP_URL)
 var RSVP_URL='https://script.google.com/macros/s/AKfycbyXEPRQjexZ9awqRD5tz6vgdwHbTrd-SdLvae1csT7zqrptzyxH_AezojRQM-6iMm3_wA/exec';
-var wishes=[];
+var wishes=[],PAGE_SIZE=10,shownCount=PAGE_SIZE;
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 function fmtTime(t){
   if(!t||t==='baru saja')return t||'';
@@ -567,13 +570,25 @@ function fmtTime(t){
   if(sec<86400)return Math.floor(sec/3600)+' jam lalu';
   return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
 }
-function render(){document.getElementById('wishes').innerHTML=wishes.map(function(w){
-  return '<div class="wish"><strong>'+esc(w.n)+'</strong><span class="tag'+(w.s==='Hadir'?'':' no')+'">'+esc(w.s)+'</span><p>'+esc(w.m)+'</p><time>'+esc(fmtTime(w.t))+'</time></div>'}).join('')}
+function render(){
+  var list=wishes.slice(0,shownCount);
+  document.getElementById('wishes').innerHTML=list.map(function(w){
+    return '<div class="wish"><strong>'+esc(w.n)+'</strong><span class="tag'+(w.s==='Hadir'?'':' no')+'">'+esc(w.s)+'</span><p>'+esc(w.m)+'</p><time>'+esc(fmtTime(w.t))+'</time></div>'}).join('');
+  var moreBtn=document.getElementById('moreWishes');
+  if(wishes.length>shownCount){
+    var rem=wishes.length-shownCount;
+    moreBtn.textContent='Lihat ucapan lainnya';
+    moreBtn.hidden=false;
+  }else{
+    moreBtn.hidden=true;
+  }
+}
+document.getElementById('moreWishes').onclick=function(){shownCount+=PAGE_SIZE;render()};
 function loadWishes(){
   if(!RSVP_URL){render();return}
   document.getElementById('wishes').innerHTML='<p class="eyebrow">Memuat ucapan...</p>';
   fetch(RSVP_URL).then(function(r){return r.json()}).then(function(res){
-    if(res&&Array.isArray(res.items)&&res.items.length){wishes=res.items}
+    if(res&&Array.isArray(res.items)&&res.items.length){wishes=res.items;shownCount=PAGE_SIZE}
     render();
   }).catch(function(){render()});
 }
